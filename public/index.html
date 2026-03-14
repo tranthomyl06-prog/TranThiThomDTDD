@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>LAN Chat</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f2f2f2;
+    }
+
+    .container {
+      display: flex;
+      height: 100vh;
+    }
+
+    @media (max-width: 700px) {
+      .container {
+        flex-direction: column;
+        height: 100dvh;
+      }
+      .users {
+        min-width: 0;
+        max-height: 60px;
+        overflow-x: auto;
+        overflow-y: visible;
+        display: flex;
+        align-items: center;
+        padding: 5px 0 5px 5px;
+        border-bottom: 2px solid #2196f3;
+        background: #2c3e50;
+        box-sizing: border-box;
+        margin-left: calc(-1 * (100vw - 100%));
+      }
+      .users ul {
+        display: flex;
+        flex-direction: row;
+        gap: 8px;
+      }
+      .users li {
+        min-width: 80px;
+        font-size: 14px;
+        padding: 6px 5px 6px 28px;
+        border-bottom: none;
+        border-right: 1px solid #34495e;
+        margin-bottom: 0;
+      }
+      .chat-box {
+        flex: 1;
+        min-height: 0;
+      }
+      .messages {
+        padding: 5px;
+        font-size: 15px;
+      }
+      .input-box input, .input-box button {
+        font-size: 15px;
+        padding: 8px;
+      }
+      .input-box {
+        flex-direction: column;
+        gap: 6px;
+        padding: 6px;
+      }
+      #privateStatus {
+        font-size: 14px;
+      }
+    }
+
+    .users {
+        width: auto;
+      background: #2c3e50;
+      color: white;
+      padding: 10px;
+    }
+
+    .users h3 {
+      margin-top: 0;
+      text-align: center;
+    }
+
+    .users ul {
+      list-style: none;
+      padding: 0;
+    }
+
+    .users li {
+      padding: 8px 5px 8px 28px;
+      border-bottom: 1px solid #34495e;
+      position: relative;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+    }
+
+    .online-icon {
+      position: absolute;
+      left: 8px;
+      width: 12px;
+      height: 12px;
+      background: #2ecc40;
+      border-radius: 50%;
+      box-shadow: 0 0 4px #2ecc40;
+      border: 2px solid #fff;
+      display: inline-block;
+    }
+    .notify-dot {
+      position: absolute;
+      right: 8px;
+      top: 12px;
+      width: 10px;
+      height: 10px;
+      background: #ff1744;
+      border-radius: 50%;
+      box-shadow: 0 0 4px #ff1744;
+      border: 2px solid #fff;
+      display: inline-block;
+    }
+    
+    .chat-box {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .messages {
+      flex: 1;
+      padding: 10px;
+      overflow-y: auto;
+    }
+
+    .message {
+      margin-bottom: 10px;
+      padding: 6px 10px;
+      border-radius: 6px;
+      background: #fff;
+      position: relative;
+      max-width: 90%;
+      word-break: break-word;
+      clear: both;
+    }
+    .message.my {
+      background: #d0f5e8;
+      border-right: 4px solid #00b894;
+      margin-left: auto;
+      text-align: right;
+    }
+    .message.private {
+      background: #e3f2fd;
+      border-left: 4px solid #2196f3;
+    }
+    .message.my.private {
+      background: #b2ebf2;
+      border-right: 4px solid #00bcd4;
+      border-left: none;
+    }
+    .message .my-label {
+      color: #00b894;
+      font-size: 12px;
+      font-weight: bold;
+      margin-right: 6px;
+    }
+    .message .private-label {
+      color: #2196f3;
+      font-size: 12px;
+      font-weight: bold;
+      margin-right: 6px;
+    }
+
+    .message b {
+      color: #2c3e50;
+      transition: color 0.2s;
+    }
+    .message .myname {
+      color: #0074D9 !important;
+      font-weight: bold;
+    }
+
+    .input-box {
+      display: flex;
+      padding: 10px;
+      background: #ddd;
+    }
+
+    .input-box input {
+      flex: 1;
+      padding: 10px;
+      font-size: 14px;
+      border-radius: 9px;
+    }
+
+    .input-box button {
+      padding: 10px 15px;
+      margin-left: 5px;
+      background: #007bff;
+       border-radius: 9px;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+
+    .input-box button:hover {
+      background: #0056b3;
+    }
+
+    .login {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .login-box {
+      background: white;
+      padding: 20px;
+      border-radius: 6px;
+      width: 300px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+<div class="login" id="login">
+  <div class="login-box">
+    <h3>Nhập tên của bạn</h3>
+    <input id="username" placeholder="Nhập tên của bạn" />
+    <br><br>
+    <button onclick="join()">Vào chat</button>
+  </div>
+</div>
+
+<div class="container">
+  <div class="users" id="usersPanel">
+    <h3 style="margin-bottom:2px;">Online
+      <button id="toggleUsersBtn" style="display:none;margin-left:10px;font-size:18px;background:none;border:none;color:#ffeb3b;">☰</button>
+    </h3>
+    <ul id="userList"></ul>
+    <div id="privateStatus" style="margin-top:10px;color:#ffeb3b;font-weight:bold;"></div>
+  </div>
+  <div class="chat-box">
+    <div class="messages" id="messages" style="display:none;"></div>
+    <div class="input-box">
+      <input id="msg" type="text" placeholder="Nhập tin nhắn..." onkeydown="if(event.key==='Enter')send()" />
+      <input id="imgInput" type="file" accept="image/*" style="margin-left:5px;" />
+      <button onclick="send()">Gửi</button>
+      <button onclick="sendImage()" style="margin-left:5px;">Gửi ảnh</button>
+      <button onclick="cancelPrivate()" id="cancelPrivateBtn" style="display:none;margin-left:10px;background:#f44336;color:#fff;">Hủy chat riêng</button>
+    </div>
+</div>
+</div>
+</body>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+  const socket = io(window.location.origin);
+  let myName = '';
+  let privateTo = null;
+
+  function join() {
+    const name = document.getElementById('username').value.trim();
+    if (!name) {
+      alert('Vui lòng nhập tên');
+      return;
+    }
+
+    myName = name;
+    console.log('Join:', name);
+
+    socket.emit('join', name);
+    document.getElementById('login').style.display = 'none';
+  }
+
+  function send() {
+    const msgInput = document.getElementById('msg');
+    if (!msgInput || !msgInput.value.trim()) return;
+    if (privateTo) {
+      socket.emit('chat', { to: privateTo, msg: msgInput.value.trim() });
+    } else {
+      socket.emit('chat', msgInput.value.trim());
+    }
+    msgInput.value = '';
+  }
+
+  function sendImage() {
+    const imgInput = document.getElementById('imgInput');
+    if (!imgInput.files || !imgInput.files[0]) return;
+    const file = imgInput.files[0];
+    if (file.size > 1024 * 1024) { 
+      alert('Ảnh vượt quá kích thước 1MB, vui lòng chọn ảnh nhỏ hơn.');
+      imgInput.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      if (privateTo) {
+        socket.emit('chat', { to: privateTo, msg: { type: 'image', data: e.target.result } });
+      } else {
+        socket.emit('chat', { type: 'image', data: e.target.result });
+      }
+    };
+    reader.readAsDataURL(file);
+    imgInput.value = '';
+  }
+
+  let allMessages = [];
+  let unreadPrivate = {}; 
+  function renderMessages() {
+    const messagesDiv = document.getElementById('messages');
+    messagesDiv.innerHTML = '';
+    let filtered = allMessages.filter(m => {
+      if (!privateTo) return !m.private;
+      if (m.private && ((m.name === myName && m.to === privateTo) || (m.name === privateTo && m.to === myName))) return true;
+      return false;
+    });
+    filtered.forEach(data => {
+      const div = document.createElement('div');
+      let isPrivate = !!data.private;
+      let isMine = data.name === myName;
+      if (data.private && isMine) {
+        div.className = 'message my private';
+      } else if (data.private) {
+        div.className = 'message private';
+      } else if (isMine) {
+        div.className = 'message my';
+      } else {
+        div.className = 'message';
+      }
+      let nameClass = isMine ? 'myname' : '';
+      let label = '';
+      if (isMine) label += '<span class="my-label">[Bạn]</span>';
+      if (data.private) label += '<span class="private-label">[Riêng tư]</span>';
+      if (typeof data.msg === 'object' && data.msg.type === 'image') {
+        div.innerHTML = `${label}<b class="${nameClass}">${data.name}:</b> <img src="${data.msg.data}" style="max-width:200px;max-height:200px;border-radius:6px;box-shadow:0 0 6px #aaa;" />`;
+      } else {
+        div.innerHTML = `${label}<b class="${nameClass}">${data.name}:</b> ${data.msg}`;
+      }
+      messagesDiv.appendChild(div);
+    });
+    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+  }
+
+  socket.on('chat', data => {
+    if (data.private && !data.to) data.to = myName;
+    allMessages.push(data);
+    if (data.private && data.to === myName) {
+      unreadPrivate[data.name] = true;
+    }
+    renderMessages();
+    if (privateTo || (!data.private)) {
+      document.getElementById('messages').style.display = '';
+    } else {
+      document.getElementById('messages').style.display = 'none';
+    }
+    renderUserList();
+  });
+
+  let currentUsers = [];
+  socket.on('users', users => {
+    currentUsers = users;
+    renderUserList();
+  });
+
+  function renderUserList() {
+    const ul = document.getElementById('userList');
+    ul.innerHTML = '';
+    currentUsers.forEach(u => {
+      const li = document.createElement('li');
+      const icon = document.createElement('span');
+      icon.className = 'online-icon';
+      li.appendChild(icon);
+      const nameSpan = document.createElement('span');
+      nameSpan.textContent = u;
+      li.appendChild(nameSpan);
+      if (unreadPrivate[u]) {
+        const dot = document.createElement('span');
+        dot.className = 'notify-dot';
+        li.appendChild(dot);
+      }
+      if (u !== myName) {
+        li.style.cursor = 'pointer';
+        li.title = 'Nhấn để chat riêng với ' + u;
+        li.onclick = function() { setPrivate(u); };
+      } else {
+        li.style.background = '#34495e';
+      }
+      ul.appendChild(li);
+    });
+  }
+
+  function setPrivate(name) {
+    privateTo = name;
+    document.getElementById('privateStatus').textContent = 'Đang chat riêng với: ' + name;
+    document.getElementById('cancelPrivateBtn').style.display = '';
+    document.getElementById('messages').style.display = '';
+    unreadPrivate[name] = false;
+    renderMessages();
+    renderUserList();
+  }
+  function cancelPrivate() {
+    if (privateTo) {
+      socket.emit('cancelPrivate', { to: privateTo });
+    }
+    privateTo = null;
+    document.getElementById('privateStatus').textContent = '';
+    document.getElementById('cancelPrivateBtn').style.display = 'none';
+    document.getElementById('messages').style.display = '';
+    renderMessages();
+  }
+
+  socket.on('cancelPrivate', data => {
+    if (privateTo === data.from) {
+      privateTo = null;
+      document.getElementById('privateStatus').textContent = '';
+      document.getElementById('cancelPrivateBtn').style.display = 'none';
+      document.getElementById('messages').style.display = '';
+      renderMessages();
+    }
+  });
+
+  function handleResponsive() {
+    const usersPanel = document.getElementById('usersPanel');
+    const toggleBtn = document.getElementById('toggleUsersBtn');
+    if (window.innerWidth <= 700) {
+      toggleBtn.style.display = '';
+      usersPanel.style.maxHeight = '60px';
+      toggleBtn.onclick = function() {
+        if (usersPanel.style.maxHeight === '60px') {
+          usersPanel.style.maxHeight = '300px';
+        } else {
+          usersPanel.style.maxHeight = '60px';
+          usersPanel.style.width = 'auto'
+        }
+      };
+    } else {
+      toggleBtn.style.display = 'none';
+      usersPanel.style.maxHeight = '';
+    }
+  }
+  window.addEventListener('resize', handleResponsive);
+  window.onload = function() {
+    document.getElementById('messages').style.display = '';
+    renderMessages();
+    handleResponsive();
+  }
+</script>
+
+</body>
+</html>
